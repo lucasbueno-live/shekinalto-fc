@@ -35,14 +35,13 @@ export default async function JogadorPage({ params }: { params: Promise<{ id: st
         <dd>{positions}</dd>
         <dt className="text-chalk-dim">No gol</dt>
         <dd>{GK_ROLE_LABEL[p.gkRole]}</dd>
-        <dt className="text-chalk-dim">Nota</dt>
-        <dd>
-          {official
-            ? "Definida pelo organizador"
-            : p.card.provisional
-              ? `${p.card.voteCount} de 3 votos para a carta valer`
-              : `Média de ${p.card.voteCount} colegas`}
-        </dd>
+        {/* Nota oficial não é anunciada: para a galera, a carta só não mostra a contagem de votos. */}
+        {!official && (
+          <>
+            <dt className="text-chalk-dim">Nota</dt>
+            <dd>{p.card.provisional ? `${p.card.voteCount} de 3 votos para a carta valer` : `Média de ${p.card.voteCount} colegas`}</dd>
+          </>
+        )}
       </dl>
 
       <div className="mt-8">
@@ -59,9 +58,7 @@ export default async function JogadorPage({ params }: { params: Promise<{ id: st
           <Panel>
             <h2 className="font-display text-2xl font-extrabold">{myVote ? "Seu voto" : `Avalie ${displayName(p)}`}</h2>
             <p className="mb-4 mt-1 text-sm text-chalk-dim">
-              {official
-                ? "A nota dessa carta foi definida pelo organizador. Seu voto fica guardado e volta a contar se a votação for reaberta para ela."
-                : "Ninguém vê quem deu qual nota. A carta mostra só a média."}
+Ninguém vê quem deu qual nota.
             </p>
             <VoteForm key={p.id} targetId={p.id} attrs={attrsFor(p.gkRole)} initial={myVote} hasVote={!!myVote} />
           </Panel>
