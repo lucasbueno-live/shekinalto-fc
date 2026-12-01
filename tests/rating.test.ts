@@ -102,35 +102,23 @@ describe("tierOf", () => {
   });
 });
 
-describe("ajuste fino do organizador (peso 3)", () => {
-  const atk = (n: number) => ({ VEL: n, FIN: n, PAS: n, DRI: n, DEF: n, FIS: n });
-  const flatCard = (v: number) => ({ VEL: v, FIN: v, PAS: v, DRI: v, DEF: v, FIS: v });
+describe("nota oficial do organizador", () => {
+  const trollVotes = Array.from({ length: 6 }, () => ({ VEL: 1, FIN: 1, PAS: 1, DRI: 1, DEF: 1, FIS: 1 }));
 
-  it("entra na média como 3 votos", () => {
-    // 3 votos 1 (=40) + ajuste 99 (=10) x3 → média 5,5 → 70 (arredondado de 69,5)
-    const c = computeCard({ primaryPosition: "ATA", gkRole: "nao", selfRatings: {}, votes: [atk(1), atk(1), atk(1)], official: flatCard(99) });
+  it("vale no lugar dos votos e não é provisória", () => {
+    const official = { VEL: 80, FIN: 85, PAS: 70, DRI: 75, DEF: 50, FIS: 70 };
+    const c = computeCard({ primaryPosition: "ATA", gkRole: "nao", selfRatings: {}, votes: trollVotes, official });
     expect(c.source).toBe("organizador");
-    expect(c.attrs.FIN).toBe(toCardScale((3 * 1 + 3 * 10) / 6));
-  });
-
-  it("apara os votos comuns antes de somar o ajuste", () => {
-    // 5 votos: 1, 6, 6, 6, 10 → aparado 6, 6, 6; com ajuste 6 (x3) a média fica 6
-    const votes = [atk(1), atk(6), atk(6), atk(6), atk(10)];
-    const c = computeCard({ primaryPosition: "ATA", gkRole: "nao", selfRatings: {}, votes, official: flatCard(toCardScale(6)) });
-    expect(c.attrs.FIN).toBe(toCardScale(6));
-  });
-
-  it("sem votos, a carta é o próprio ajuste e não fica provisória", () => {
-    const c = computeCard({ primaryPosition: "ATA", gkRole: "nao", selfRatings: atk(2), votes: [], official: flatCard(80) });
     expect(c.provisional).toBe(false);
-    expect(c.attrs).toEqual(flatCard(80));
+    expect(c.attrs).toEqual(official);
+    // ATA: FIN .35, VEL .20, DRI .20, PAS .10, FIS .10, DEF .05
+    expect(c.overall).toBe(Math.round(85 * 0.35 + 80 * 0.2 + 75 * 0.2 + 70 * 0.1 + 70 * 0.1 + 50 * 0.05));
   });
 
-  it("sem ajuste, nada muda", () => {
-    const votes = [atk(4), atk(5), atk(6)];
-    expect(computeCard({ primaryPosition: "ATA", gkRole: "nao", selfRatings: {}, votes, official: null })).toEqual(
-      computeCard({ primaryPosition: "ATA", gkRole: "nao", selfRatings: {}, votes }),
-    );
+  it("sem nota oficial, volta para os votos", () => {
+    const c = computeCard({ primaryPosition: "ATA", gkRole: "nao", selfRatings: {}, votes: trollVotes, official: null });
+    expect(c.source).toBe("votos");
+    expect(c.overall).toBe(40);
   });
 
   it("ida e volta da escala não perde valor", () => {

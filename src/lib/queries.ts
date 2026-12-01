@@ -1,9 +1,9 @@
 import "server-only";
 import { and, asc, desc, eq, ne } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import type { Attr, GkRole, Position, Ratings } from "./domain";
+import type { GkRole, Position, Ratings } from "./domain";
 import type { DrawPlayer, DrawResult } from "./draw";
-import { computeCard, voteBase, wantedAttrs, type Card, type VoteBase } from "./rating";
+import { computeCard, type Card } from "./rating";
 
 /** O que as telas podem ver de um jogador. Nunca inclui votos individuais. */
 export type PlayerView = {
@@ -17,10 +17,6 @@ export type PlayerView = {
   role: "admin" | "player";
   active: boolean;
   card: Card;
-  /** Ajuste fino do organizador. Só as telas de organizador usam. */
-  officialAttrs: Partial<Record<Attr, number>> | null;
-  /** Votos comuns já aparados e somados (sem o voto de quem fez o ajuste), para a prévia do organizador. */
-  voteBase: VoteBase;
 };
 
 export function displayName(p: { name: string; nickname: string | null }) {
@@ -34,12 +30,9 @@ export async function listPlayers(opts: { includeInactive?: boolean } = {}): Pro
     .from(schema.players)
     .where(opts.includeInactive ? undefined : eq(schema.players.active, true));
   const allVotes = await db.select({ targetId: schema.votes.targetId, voterId: schema.votes.voterId, ratings: schema.votes.ratings }).from(schema.votes);
-  const officialBy = new Map(rows.filter((p) => p.officialAttrs && p.officialBy).map((p) => [p.id, p.officialBy]));
   const byTarget = new Map<string, Ratings[]>();
   for (const v of allVotes) {
     if (v.voterId === v.targetId) continue;
-    // O organizador que fez o ajuste fino já conta com peso 3; o voto comum dele sai.
-    if (officialBy.get(v.targetId) === v.voterId) continue;
     const list = byTarget.get(v.targetId) ?? [];
     list.push(v.ratings);
     byTarget.set(v.targetId, list);
@@ -62,8 +55,6 @@ export async function listPlayers(opts: { includeInactive?: boolean } = {}): Pro
         votes: byTarget.get(p.id) ?? [],
         official: p.officialAttrs,
       }),
-      officialAttrs: p.officialAttrs ?? null,
-      voteBase: voteBase(byTarget.get(p.id) ?? [], wantedAttrs(p.gkRole)),
     }))
     .sort((a, b) => b.card.overall - a.card.overall);
 }

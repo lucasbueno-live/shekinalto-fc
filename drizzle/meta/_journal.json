@@ -43,13 +43,6 @@
       "when": 1796144178000,
       "tag": "0005_nota_oficial",
       "breakpoints": true
-    },
-    {
-      "idx": 6,
-      "version": "7",
-      "when": 1796145594809,
-      "tag": "0006_ajuste_quem",
-      "breakpoints": true
     }
   ]
 }

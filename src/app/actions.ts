@@ -342,11 +342,12 @@ export async function setPlayerRole(id: string, role: "admin" | "player") {
 // ---------- organizador: nota oficial ----------
 
 /**
- * Ajuste fino do organizador: atributos na escala da carta (40 a 99) que entram na
- * média como 3 votos. O voto comum de quem ajustou não conta de novo.
+ * O organizador define os atributos da carta (escala 40 a 99). Enquanto existirem,
+ * valem no lugar dos votos. Os votos continuam guardados e voltam a valer se a nota
+ * oficial for removida.
  */
 export async function setOfficialAttrs(_: FormState, fd: FormData): Promise<FormState> {
-  const me = await requireAdmin();
+  await requireAdmin();
   const id = str(fd, "playerId");
   const db = await getDb();
   const [p] = await db.select({ gkRole: schema.players.gkRole }).from(schema.players).where(eq(schema.players.id, id));
@@ -357,17 +358,17 @@ export async function setOfficialAttrs(_: FormState, fd: FormData): Promise<Form
     if (!Number.isInteger(v) || v < CARD_MIN || v > CARD_MAX) return { error: `Cada atributo vai de ${CARD_MIN} a ${CARD_MAX}.` };
     out[a] = v;
   }
-  await db.update(schema.players).set({ officialAttrs: out, officialBy: me.id }).where(eq(schema.players.id, id));
+  await db.update(schema.players).set({ officialAttrs: out }).where(eq(schema.players.id, id));
   revalidatePath("/", "layout");
-  return { ok: "Ajuste salvo. A carta já mostra a nova média." };
+  return { ok: "Nota oficial salva. A carta já mostra os novos números." };
 }
 
 export async function clearOfficialAttrs(playerId: string): Promise<FormState> {
   await requireAdmin();
   const db = await getDb();
-  await db.update(schema.players).set({ officialAttrs: null, officialBy: null }).where(eq(schema.players.id, playerId));
+  await db.update(schema.players).set({ officialAttrs: null }).where(eq(schema.players.id, playerId));
   revalidatePath("/", "layout");
-  return { ok: "Ajuste removido. A carta voltou a ser só a média dos votos." };
+  return { ok: "A carta voltou a usar a votação." };
 }
 
 // ---------- jogo da semana ----------

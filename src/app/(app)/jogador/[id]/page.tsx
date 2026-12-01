@@ -61,10 +61,9 @@ export default async function JogadorPage({ params }: { params: Promise<{ id: st
       {isAdmin && (
         <section id="nota-oficial" className="mt-8 scroll-mt-4">
           <Panel>
-            <h2 className="font-display text-2xl font-extrabold">Ajuste fino</h2>
+            <h2 className="font-display text-2xl font-extrabold">Nota oficial</h2>
             <p className="mb-5 mt-1 text-sm text-chalk-dim">
-              Só o organizador vê isso. Seus números entram na média da galera valendo 3 votos (e substituem o seu voto comum
-              neste jogador). Contam também no sorteio.
+              Só o organizador vê isso. Os números que você fixar aqui valem no lugar da votação, inclusive no sorteio.
               {official ? "" : " Os valores começam iguais aos da carta de hoje."}
             </p>
             <OfficialForm
@@ -73,8 +72,7 @@ export default async function JogadorPage({ params }: { params: Promise<{ id: st
               primaryPosition={p.primaryPosition}
               gkRole={p.gkRole}
               attrs={attrsFor(p.gkRole)}
-              initial={p.officialAttrs ?? p.card.attrs}
-              base={p.voteBase}
+              initial={p.card.attrs}
               isOfficial={official}
             />
           </Panel>
