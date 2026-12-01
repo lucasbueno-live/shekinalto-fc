@@ -104,6 +104,7 @@ export default async function JogoPage() {
                 primaryPosition={meView.primaryPosition}
                 gkRole={meView.gkRole}
                 card={meView.card}
+                titles={meView.titles}
                 size="xs"
                 href="/perfil"
               />

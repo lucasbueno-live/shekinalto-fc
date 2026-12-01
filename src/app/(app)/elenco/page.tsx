@@ -52,6 +52,7 @@ export default async function ElencoPage({ searchParams }: { searchParams: Promi
                 primaryPosition={p.primaryPosition}
                 gkRole={p.gkRole}
                 card={p.card}
+                titles={p.titles}
                 href={`/jogador/${p.id}`}
               />
             </li>

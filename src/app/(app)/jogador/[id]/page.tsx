@@ -26,7 +26,7 @@ export default async function JogadorPage({ params }: { params: Promise<{ id: st
         Voltar ao elenco
       </Link>
       <div className="flex justify-center">
-        <PlayerCard id={p.id} name={displayName(p)} photoUrl={p.photoUrl} primaryPosition={p.primaryPosition} gkRole={p.gkRole} card={p.card} size="lg" />
+        <PlayerCard id={p.id} name={displayName(p)} photoUrl={p.photoUrl} primaryPosition={p.primaryPosition} gkRole={p.gkRole} card={p.card} titles={p.titles} size="lg" />
       </div>
       <dl className="mx-auto mt-4 grid max-w-xs grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
         <dt className="text-chalk-dim">Nome</dt>

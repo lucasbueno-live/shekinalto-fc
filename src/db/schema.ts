@@ -19,6 +19,8 @@ export const players = pgTable("players", {
   selfRatings: jsonb().$type<Ratings>().notNull().default({}),
   /** Atributos definidos pelo organizador (escala da carta, 40 a 99). Quando existem, valem no lugar dos votos. */
   officialAttrs: jsonb().$type<Partial<Record<Attr, number>>>(),
+  /** Quantas vezes foi campeão da Copa Shekinalto (torneio interno). */
+  titles: integer().notNull().default(0),
   pinHash: text().notNull(),
   role: text().$type<Role>().notNull().default("player"),
   active: boolean().notNull().default(true),

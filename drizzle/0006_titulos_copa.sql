@@ -1,0 +1,1 @@
+ALTER TABLE "players" ADD COLUMN "titles" integer DEFAULT 0 NOT NULL;

@@ -1,7 +1,7 @@
 "use server";
 
 import bcrypt from "bcryptjs";
-import { and, count, eq, ne } from "drizzle-orm";
+import { and, count, eq, inArray, ne, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb, schema } from "@/db";
@@ -369,6 +369,33 @@ export async function clearOfficialAttrs(playerId: string): Promise<FormState> {
   await db.update(schema.players).set({ officialAttrs: null }).where(eq(schema.players.id, playerId));
   revalidatePath("/", "layout");
   return { ok: "A carta voltou a usar a votação." };
+}
+
+// ---------- organizador: campeões da Copa Shekinalto ----------
+
+const MAX_TITLES = 99;
+
+export async function setTitles(playerId: string, titles: number): Promise<FormState> {
+  await requireAdmin();
+  if (!Number.isInteger(titles) || titles < 0 || titles > MAX_TITLES) return { error: "Número de títulos inválido." };
+  const db = await getDb();
+  await db.update(schema.players).set({ titles }).where(eq(schema.players.id, playerId));
+  revalidatePath("/", "layout");
+  return { ok: "Salvo." };
+}
+
+/** Soma um título para cada jogador do time campeão de uma vez. */
+export async function addTitle(playerIds: string[]): Promise<FormState> {
+  await requireAdmin();
+  const ids = [...new Set(playerIds)].slice(0, 60);
+  if (ids.length === 0) return { error: "Escolha quem foi campeão." };
+  const db = await getDb();
+  await db
+    .update(schema.players)
+    .set({ titles: sql`least(${schema.players.titles} + 1, ${MAX_TITLES})` })
+    .where(inArray(schema.players.id, ids));
+  revalidatePath("/", "layout");
+  return { ok: ids.length === 1 ? "Título somado." : `Título somado para ${ids.length} jogadores.` };
 }
 
 // ---------- jogo da semana ----------

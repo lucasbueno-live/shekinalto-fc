@@ -8,6 +8,7 @@ import { inviteJoinText, inviteText } from "@/lib/whatsapp";
 import { CopyButton } from "../client-bits";
 import { CloseMatchButton, EditMatchForm, MatchForm, NewInviteButton, NewPlayerForm, PlayerAdminRow } from "./forms";
 import { getInviteCode } from "@/lib/invite";
+import { ChampionsEditor } from "./ChampionsEditor";
 
 export default async function AdminPage() {
   const me = await requireAdmin();
@@ -68,6 +69,14 @@ export default async function AdminPage() {
       <Section title="Cadastrar jogador na mão">
         <Panel>
           <NewPlayerForm />
+        </Panel>
+      </Section>
+
+      <Section title="Campeões da Copa Shekinalto">
+        <Panel>
+          <ChampionsEditor
+            players={players.filter((p) => p.active).map((p) => ({ id: p.id, name: displayName(p), photoUrl: p.photoUrl, titles: p.titles }))}
+          />
         </Panel>
       </Section>
 

@@ -43,6 +43,13 @@
       "when": 1796144178000,
       "tag": "0005_nota_oficial",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796147109741,
+      "tag": "0006_titulos_copa",
+      "breakpoints": true
     }
   ]
 }

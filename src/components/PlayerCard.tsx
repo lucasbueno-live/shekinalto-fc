@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Icon } from "./Icon";
+import { TitlesPatch } from "./TitlesPatch";
 import {
   FIELD_ATTRS,
   GK_ATTRS,
@@ -18,17 +19,27 @@ type Props = {
   size?: "xs" | "sm" | "lg";
   href?: string;
   note?: string;
+  /** Títulos da Copa Shekinalto. Com 1 ou mais, a carta ganha o acabamento de campeão. */
+  titles?: number;
 };
 
 /** Cores de cada faixa vêm dos tokens --color-card-<faixa>-* em globals.css. */
-function tierStyle(tier: "bronze" | "prata" | "ouro") {
+function tierStyle(tier: "bronze" | "prata" | "ouro" | "campeao") {
   const v = (k: string) => `var(--color-card-${tier}-${k})`;
+  const base = `linear-gradient(160deg, ${v("hi")} 0%, ${v("mid")} 55%, ${v("lo")} 100%)`;
   return {
-    bg: `linear-gradient(160deg, ${v("hi")} 0%, ${v("mid")} 55%, ${v("lo")} 100%)`,
+    // Campeão: brilho dourado vindo do alto sobre o esmalte escuro
+    bg:
+      tier === "campeao"
+        ? `radial-gradient(120% 60% at 50% -8%, color-mix(in oklch, ${v("edge")} 38%, transparent) 0%, transparent 62%), ${base}`
+        : base,
     ink: v("ink"),
     edge: v("edge"),
   };
 }
+
+/** Mesmo recorte do clip-path da carta, para o filete dourado do campeão. */
+const CARD_OUTLINE = "12,0 88,0 100,9.8 100,120.4 50,140 0,120.4 0,9.8";
 
 function initials(name: string) {
   return (name.match(/\p{L}+/gu) ?? [])
@@ -47,9 +58,11 @@ export function PlayerCard({
   size = "sm",
   href,
   note,
+  titles = 0,
 }: Props) {
+  const champion = titles > 0;
   const tier = tierOf(card.overall);
-  const s = tierStyle(tier);
+  const s = tierStyle(champion ? "campeao" : tier);
   const attrs = card.kind === "gk" ? GK_ATTRS : FIELD_ATTRS;
   const lg = size === "lg";
   const xs = size === "xs";
@@ -94,6 +107,28 @@ export function PlayerCard({
           strokeWidth="1.2"
         />
       </svg>
+
+      {champion && (
+        <>
+          {/* filete dourado acompanhando o recorte da carta */}
+          <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 140" preserveAspectRatio="none">
+            <polygon points={CARD_OUTLINE} fill="none" stroke={s.edge} strokeWidth={lg ? 3 : 4} vectorEffect="non-scaling-stroke" />
+          </svg>
+          {/* reflexo que passa uma vez quando a carta aparece */}
+          <div
+            aria-hidden
+            className="card-sheen pointer-events-none absolute inset-y-0 -left-1/4 w-[150%]"
+            style={{
+              background: "linear-gradient(105deg, transparent 38%, color-mix(in oklch, var(--color-card-campeao-foil) 34%, transparent) 50%, transparent 62%)",
+            }}
+          />
+          <div
+            className={`absolute left-1/2 -translate-x-1/2 ${pick("bottom-[9%]", "top-3", "top-5")}`}
+          >
+            <TitlesPatch titles={titles} className={pick("w-6", "w-9", "w-14")} />
+          </div>
+        </>
+      )}
 
       <div className="flex items-start justify-between">
         <div className="leading-none">
@@ -175,7 +210,7 @@ export function PlayerCard({
         <Link
           href={href}
           className="block w-full rounded-lg"
-          aria-label={`Carta de ${name}, nota ${card.overall}`}
+          aria-label={`Carta de ${name}, nota ${card.overall}${champion ? `, campeão da Copa Shekinalto${titles > 1 ? ` ${titles} vezes` : ""}` : ""}`}
           data-player={id}
         >
           {body}

@@ -31,7 +31,7 @@ export default async function PerfilPage({ searchParams }: { searchParams: Promi
       )}
       <div className="mb-7 flex justify-center">
         <div className="w-44">
-          <PlayerCard id={view.id} name={displayName(view)} photoUrl={view.photoUrl} primaryPosition={view.primaryPosition} gkRole={view.gkRole} card={view.card} />
+          <PlayerCard id={view.id} name={displayName(view)} photoUrl={view.photoUrl} primaryPosition={view.primaryPosition} gkRole={view.gkRole} card={view.card} titles={view.titles} />
         </div>
       </div>
 

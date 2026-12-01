@@ -17,6 +17,8 @@ export type PlayerView = {
   role: "admin" | "player";
   active: boolean;
   card: Card;
+  /** Títulos da Copa Shekinalto. */
+  titles: number;
 };
 
 export function displayName(p: { name: string; nickname: string | null }) {
@@ -48,6 +50,7 @@ export async function listPlayers(opts: { includeInactive?: boolean } = {}): Pro
       gkRole: p.gkRole,
       role: p.role,
       active: p.active,
+      titles: p.titles,
       card: computeCard({
         primaryPosition: p.primaryPosition,
         gkRole: p.gkRole,
