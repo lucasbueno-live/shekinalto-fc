@@ -17,8 +17,10 @@ export const players = pgTable("players", {
   secondaryPositions: jsonb().$type<Position[]>().notNull().default([]),
   gkRole: text().$type<GkRole>().notNull().default("nao"),
   selfRatings: jsonb().$type<Ratings>().notNull().default({}),
-  /** Atributos definidos pelo organizador (escala da carta, 40 a 99). Quando existem, valem no lugar dos votos. */
+  /** Ajuste fino do organizador (escala da carta, 40 a 99). Conta como 3 votos na média. */
   officialAttrs: jsonb().$type<Partial<Record<Attr, number>>>(),
+  /** Quem fez o ajuste. O voto comum dessa pessoa no jogador não entra de novo na média. */
+  officialBy: uuid(),
   pinHash: text().notNull(),
   role: text().$type<Role>().notNull().default("player"),
   active: boolean().notNull().default(true),

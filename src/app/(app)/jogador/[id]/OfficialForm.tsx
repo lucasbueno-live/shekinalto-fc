@@ -4,25 +4,27 @@ import { useActionState, useState, useTransition } from "react";
 import { clearOfficialAttrs, setOfficialAttrs, type FormState } from "@/app/actions";
 import { Button, FormMessage } from "@/components/ui";
 import { ATTR_LABEL, FIELD_ATTRS, type Attr, type GkRole, type Position } from "@/lib/domain";
-import { CARD_MAX, CARD_MIN, computeCard } from "@/lib/rating";
+import { CARD_MAX, CARD_MIN, cardFromBase, OFFICIAL_WEIGHT, type VoteBase } from "@/lib/rating";
 
 type Props = {
   playerId: string;
   primaryPosition: Position;
   gkRole: GkRole;
   attrs: Attr[];
-  /** Valores atuais da carta, para começar de onde ela está. */
+  /** Ajuste salvo, ou os valores atuais da carta quando ainda não há ajuste. */
   initial: Partial<Record<Attr, number>>;
+  /** Votos da galera já aparados e somados, para a prévia da média. */
+  base: VoteBase;
   isOfficial: boolean;
 };
 
 const clamp = (v: number) => Math.min(CARD_MAX, Math.max(CARD_MIN, Math.round(v)));
 
 /**
- * O organizador ajusta cada atributo direto na escala da carta (40 a 99).
- * A nota geral é recalculada na hora, com os mesmos pesos por posição da votação.
+ * Ajuste fino do organizador: cada atributo na escala da carta (40 a 99), contando
+ * como OFFICIAL_WEIGHT votos na média. A prévia mostra como a carta fica.
  */
-export function OfficialForm({ playerId, primaryPosition, gkRole, attrs, initial, isOfficial }: Props) {
+export function OfficialForm({ playerId, primaryPosition, gkRole, attrs, initial, base, isOfficial }: Props) {
   const [values, setValues] = useState<Partial<Record<Attr, number>>>(() =>
     Object.fromEntries(attrs.map((a) => [a, clamp(initial[a] ?? 60)])),
   );
@@ -30,7 +32,8 @@ export function OfficialForm({ playerId, primaryPosition, gkRole, attrs, initial
   const [clearState, setClearState] = useState<FormState>();
   const [clearing, startClear] = useTransition();
 
-  const preview = computeCard({ primaryPosition, gkRole, selfRatings: {}, votes: [], official: values });
+  const voteCount = Math.max(0, ...attrs.map((a) => base[a]?.n ?? 0));
+  const preview = cardFromBase({ primaryPosition, gkRole, base, official: values, provisional: false, voteCount, source: "organizador" });
   const set = (a: Attr, v: number) => setValues((s) => ({ ...s, [a]: clamp(v) }));
   const field = attrs.filter((a) => (FIELD_ATTRS as readonly string[]).includes(a));
   const gk = attrs.filter((a) => !(FIELD_ATTRS as readonly string[]).includes(a));
@@ -44,6 +47,7 @@ export function OfficialForm({ playerId, primaryPosition, gkRole, attrs, initial
             {ATTR_LABEL[a]}
             <span className="font-display text-2xl font-black tabular-nums">{values[a]}</span>
           </label>
+          <p className="-mt-1 text-sm text-chalk-dim">Na carta: {preview.attrs[a]}</p>
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -82,7 +86,7 @@ export function OfficialForm({ playerId, primaryPosition, gkRole, attrs, initial
     <form action={action} className="flex flex-col gap-6">
       <input type="hidden" name="playerId" value={playerId} />
       <div className="flex items-center justify-between rounded-md bg-turf-950/55 px-4 py-3 ring-1 ring-chalk/10">
-        <span className="text-chalk-dim">Nota geral com esses números</span>
+        <span className="text-chalk-dim">Nota geral da carta</span>
         <span className="font-display text-4xl font-black tabular-nums">{preview.overall}</span>
       </div>
       {field.length > 0 && group(field, gk.length ? "Na linha" : undefined)}
@@ -91,7 +95,7 @@ export function OfficialForm({ playerId, primaryPosition, gkRole, attrs, initial
         <p className="-mt-3 text-sm text-chalk-dim">Nota no gol: {preview.gkOverall}</p>
       )}
       <FormMessage state={state} />
-      <Button disabled={pending}>{pending ? "Salvando…" : isOfficial ? "Atualizar nota oficial" : "Fixar nota oficial"}</Button>
+      <Button disabled={pending}>{pending ? "Salvando…" : isOfficial ? "Atualizar ajuste" : `Salvar ajuste (vale ${OFFICIAL_WEIGHT} votos)`}</Button>
       {isOfficial && (
         <div className="flex flex-col gap-1">
           <Button
@@ -100,7 +104,7 @@ export function OfficialForm({ playerId, primaryPosition, gkRole, attrs, initial
             disabled={clearing}
             onClick={() => startClear(async () => setClearState(await clearOfficialAttrs(playerId)))}
           >
-            Voltar a usar a votação
+            Tirar meu ajuste
           </Button>
           <FormMessage state={clearState} />
         </div>
