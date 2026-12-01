@@ -21,6 +21,16 @@ export function toCardScale(avg: number): number {
   return Math.round(40 + ((clamped - 1) / 9) * 59);
 }
 
+/** Faixa da carta para os atributos definidos pelo organizador. */
+export const CARD_MIN = 40;
+export const CARD_MAX = 99;
+
+/** Inverso de toCardScale: um valor da carta (40 a 99) volta para a escala de 1 a 10. */
+export function fromCardScale(value: number): number {
+  const clamped = Math.min(CARD_MAX, Math.max(CARD_MIN, value));
+  return 1 + ((clamped - CARD_MIN) / (CARD_MAX - CARD_MIN)) * 9;
+}
+
 /** Média dos votos; descarta o maior e o menor quando há votos suficientes. */
 export function aggregate(values: number[]): number | null {
   if (values.length === 0) return null;
@@ -54,7 +64,15 @@ export type CardInput = {
   selfRatings: Ratings;
   /** Votos recebidos dos outros jogadores (nunca inclui o voto em si mesmo). */
   votes: Ratings[];
+  /**
+   * Atributos definidos pelo organizador, já na escala da carta (40 a 99).
+   * Quando existem, valem no lugar dos votos e da autoavaliação.
+   */
+  official?: Partial<Record<Attr, number>> | null;
 };
+
+/** De onde vem a nota da carta. */
+export type CardSource = "organizador" | "votos" | "autoavaliacao";
 
 export type Card = {
   kind: "field" | "gk";
@@ -65,18 +83,26 @@ export type Card = {
   gkOverall: number | null;
   provisional: boolean;
   voteCount: number;
+  source: CardSource;
 };
 
 export function computeCard(input: CardInput): Card {
   const { primaryPosition, gkRole, selfRatings, votes } = input;
-  const provisional = votes.length < MIN_VOTES;
+  const official = input.official && Object.keys(input.official).length > 0 ? input.official : null;
+  const provisional = !official && votes.length < MIN_VOTES;
   const sources = provisional ? [selfRatings] : votes;
+  const source: CardSource = official ? "organizador" : provisional ? "autoavaliacao" : "votos";
 
   const wanted: Attr[] =
     gkRole === "fixo" ? [...GK_ATTRS] : gkRole === "quebra_galho" ? [...FIELD_ATTRS, ...GK_ATTRS] : [...FIELD_ATTRS];
 
   const raw: Partial<Record<Attr, number>> = {};
   for (const attr of wanted) {
+    const set = official?.[attr];
+    if (typeof set === "number") {
+      raw[attr] = fromCardScale(set);
+      continue;
+    }
     const values = sources.map((r) => r[attr]).filter((v): v is number => typeof v === "number");
     raw[attr] = aggregate(values) ?? NEUTRAL;
   }
@@ -87,12 +113,12 @@ export function computeCard(input: CardInput): Card {
   const gkOverall = gkRole === "nao" ? null : toCardScale(weighted(raw, GK_WEIGHTS));
 
   if (gkRole === "fixo") {
-    return { kind: "gk", attrs, overall: gkOverall!, gkOverall, provisional, voteCount: votes.length };
+    return { kind: "gk", attrs, overall: gkOverall!, gkOverall, provisional, voteCount: votes.length, source };
   }
 
   const fieldPos = primaryPosition === "GOL" ? "MEI" : primaryPosition;
   const overall = toCardScale(weighted(raw, FIELD_WEIGHTS[fieldPos]));
-  return { kind: "field", attrs, overall, gkOverall, provisional, voteCount: votes.length };
+  return { kind: "field", attrs, overall, gkOverall, provisional, voteCount: votes.length, source };
 }
 
 export type Tier = "bronze" | "prata" | "ouro";

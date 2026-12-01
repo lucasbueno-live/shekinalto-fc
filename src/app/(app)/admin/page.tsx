@@ -79,7 +79,7 @@ export default async function AdminPage() {
               id={p.id}
               name={displayName(p)}
               photoUrl={p.photoUrl}
-              detail={`${p.gkRole === "fixo" ? "Goleiro" : POSITION_LABEL[p.primaryPosition]}, nota ${p.card.overall}${p.card.provisional ? " (provisória)" : ""}`}
+              detail={`${p.gkRole === "fixo" ? "Goleiro" : POSITION_LABEL[p.primaryPosition]}, nota ${p.card.overall}${p.card.source === "organizador" ? " (oficial)" : p.card.provisional ? " (provisória)" : ""}`}
               active={p.active}
               isAdmin={p.role === "admin"}
               isMe={p.id === me.id}

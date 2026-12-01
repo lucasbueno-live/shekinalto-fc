@@ -1,5 +1,5 @@
 import { boolean, date, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
-import type { GkRole, Position, Ratings } from "@/lib/domain";
+import type { Attr, GkRole, Position, Ratings } from "@/lib/domain";
 import type { DrawResult } from "@/lib/draw";
 
 export type Role = "admin" | "player";
@@ -17,6 +17,8 @@ export const players = pgTable("players", {
   secondaryPositions: jsonb().$type<Position[]>().notNull().default([]),
   gkRole: text().$type<GkRole>().notNull().default("nao"),
   selfRatings: jsonb().$type<Ratings>().notNull().default({}),
+  /** Atributos definidos pelo organizador (escala da carta, 40 a 99). Quando existem, valem no lugar dos votos. */
+  officialAttrs: jsonb().$type<Partial<Record<Attr, number>>>(),
   pinHash: text().notNull(),
   role: text().$type<Role>().notNull().default("player"),
   active: boolean().notNull().default(true),

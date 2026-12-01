@@ -6,7 +6,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb, schema } from "@/db";
 import { requireAdmin, requirePlayer } from "@/lib/auth";
-import { attrsFor, GK_ROLES, POSITIONS, type GkRole, type Position, type Ratings } from "@/lib/domain";
+import { attrsFor, GK_ROLES, POSITIONS, type Attr, type GkRole, type Position, type Ratings } from "@/lib/domain";
+import { CARD_MAX, CARD_MIN } from "@/lib/rating";
 import { evaluate } from "@/lib/draw";
 import { isValidInvite, rotateInviteCode } from "@/lib/invite";
 import { notify, notifyAll } from "@/lib/push";
@@ -336,6 +337,38 @@ export async function setPlayerRole(id: string, role: "admin" | "player") {
   const db = await getDb();
   await db.update(schema.players).set({ role }).where(eq(schema.players.id, id));
   revalidatePath("/admin");
+}
+
+// ---------- organizador: nota oficial ----------
+
+/**
+ * O organizador define os atributos da carta (escala 40 a 99). Enquanto existirem,
+ * valem no lugar dos votos. Os votos continuam guardados e voltam a valer se a nota
+ * oficial for removida.
+ */
+export async function setOfficialAttrs(_: FormState, fd: FormData): Promise<FormState> {
+  await requireAdmin();
+  const id = str(fd, "playerId");
+  const db = await getDb();
+  const [p] = await db.select({ gkRole: schema.players.gkRole }).from(schema.players).where(eq(schema.players.id, id));
+  if (!p) return { error: "Jogador não encontrado." };
+  const out: Partial<Record<Attr, number>> = {};
+  for (const a of attrsFor(p.gkRole)) {
+    const v = Number(fd.get("o_" + a));
+    if (!Number.isInteger(v) || v < CARD_MIN || v > CARD_MAX) return { error: `Cada atributo vai de ${CARD_MIN} a ${CARD_MAX}.` };
+    out[a] = v;
+  }
+  await db.update(schema.players).set({ officialAttrs: out }).where(eq(schema.players.id, id));
+  revalidatePath("/", "layout");
+  return { ok: "Nota oficial salva. A carta já mostra os novos números." };
+}
+
+export async function clearOfficialAttrs(playerId: string): Promise<FormState> {
+  await requireAdmin();
+  const db = await getDb();
+  await db.update(schema.players).set({ officialAttrs: null }).where(eq(schema.players.id, playerId));
+  revalidatePath("/", "layout");
+  return { ok: "A carta voltou a usar a votação." };
 }
 
 // ---------- jogo da semana ----------

@@ -53,6 +53,7 @@ export async function listPlayers(opts: { includeInactive?: boolean } = {}): Pro
         gkRole: p.gkRole,
         selfRatings: p.selfRatings,
         votes: byTarget.get(p.id) ?? [],
+        official: p.officialAttrs,
       }),
     }))
     .sort((a, b) => b.card.overall - a.card.overall);

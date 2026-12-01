@@ -36,6 +36,13 @@
       "when": 1795797936126,
       "tag": "0004_horario",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796144178000,
+      "tag": "0005_nota_oficial",
+      "breakpoints": true
     }
   ]
 }

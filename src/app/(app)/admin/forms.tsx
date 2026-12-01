@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState, useTransition } from "react";
 import { closeMatch, createMatch, createPlayer, updateMatch, regenerateInvite, resetPin, setPlayerActive, setPlayerRole, type FormState } from "@/app/actions";
 import { PhotoPicker } from "@/components/PhotoPicker";
@@ -117,6 +118,9 @@ export function PlayerAdminRow(props: { id: string; name: string; photoUrl: stri
       {open && (
         <div className="mt-3 flex flex-col gap-3">
           <PhotoPicker playerId={props.id} photoUrl={props.photoUrl} name={props.name} />
+          <Link href={`/jogador/${props.id}#nota-oficial`} className="font-semibold text-bib underline underline-offset-4">
+            Ajustar nota e atributos
+          </Link>
           <form action={action} className="flex items-end gap-2">
             <input type="hidden" name="playerId" value={props.id} />
             <label className="flex flex-1 flex-col gap-1">

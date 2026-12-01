@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aggregate, computeCard, tierOf, toCardScale } from "../src/lib/rating";
+import { aggregate, computeCard, fromCardScale, tierOf, toCardScale } from "../src/lib/rating";
 
 const flat = (n: number) => ({ VEL: n, FIN: n, PAS: n, DRI: n, DEF: n, FIS: n });
 const flatGk = (n: number) => ({ REF: n, POS: n, SAI: n, PES: n });
@@ -99,5 +99,29 @@ describe("tierOf", () => {
     expect(tierOf(65)).toBe("prata");
     expect(tierOf(74)).toBe("prata");
     expect(tierOf(75)).toBe("ouro");
+  });
+});
+
+describe("nota oficial do organizador", () => {
+  const trollVotes = Array.from({ length: 6 }, () => ({ VEL: 1, FIN: 1, PAS: 1, DRI: 1, DEF: 1, FIS: 1 }));
+
+  it("vale no lugar dos votos e não é provisória", () => {
+    const official = { VEL: 80, FIN: 85, PAS: 70, DRI: 75, DEF: 50, FIS: 70 };
+    const c = computeCard({ primaryPosition: "ATA", gkRole: "nao", selfRatings: {}, votes: trollVotes, official });
+    expect(c.source).toBe("organizador");
+    expect(c.provisional).toBe(false);
+    expect(c.attrs).toEqual(official);
+    // ATA: FIN .35, VEL .20, DRI .20, PAS .10, FIS .10, DEF .05
+    expect(c.overall).toBe(Math.round(85 * 0.35 + 80 * 0.2 + 75 * 0.2 + 70 * 0.1 + 70 * 0.1 + 50 * 0.05));
+  });
+
+  it("sem nota oficial, volta para os votos", () => {
+    const c = computeCard({ primaryPosition: "ATA", gkRole: "nao", selfRatings: {}, votes: trollVotes, official: null });
+    expect(c.source).toBe("votos");
+    expect(c.overall).toBe(40);
+  });
+
+  it("ida e volta da escala não perde valor", () => {
+    for (let v = 40; v <= 99; v++) expect(toCardScale(fromCardScale(v))).toBe(v);
   });
 });
