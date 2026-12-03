@@ -1,4 +1,4 @@
-import { LINE_OF, type GkRole, type Position } from "./domain";
+import { LINE_OF, POSITIONS, type GkRole, type Position } from "./domain";
 
 /** Jogador como o sorteio enxerga: só o que importa para equilibrar. */
 export type DrawPlayer = {
@@ -11,7 +11,37 @@ export type DrawPlayer = {
   primaryPosition: Position;
   secondaryPositions: Position[];
   gkRole: GkRole;
+  /** Avulso: gente de fora do app, só para este sorteio. A nota não é guardada em lugar nenhum. */
+  guest?: boolean;
 };
+
+export const GUEST_PREFIX = "avulso-";
+export const GUEST_MIN = 40;
+export const GUEST_MAX = 99;
+
+/**
+ * Monta (e valida) um avulso a partir do que foi digitado na hora.
+ * Goleiro vira goleiro fixo; o resto não vai para o gol. Devolve null se algo não fizer sentido.
+ */
+export function makeGuest(input: { id: string; name: string; overall: number; position: string }): DrawPlayer | null {
+  const name = input.name.trim().replace(/\s+/g, " ").slice(0, 30);
+  const overall = Math.round(Number(input.overall));
+  const position = input.position as Position;
+  if (!input.id.startsWith(GUEST_PREFIX) || input.id.length > 60) return null;
+  if (!name || !Number.isFinite(overall) || overall < GUEST_MIN || overall > GUEST_MAX) return null;
+  if (!POSITIONS.includes(position)) return null;
+  const isGk = position === "GOL";
+  return {
+    id: input.id,
+    name,
+    overall,
+    gkOverall: isGk ? overall : null,
+    primaryPosition: position,
+    secondaryPositions: [],
+    gkRole: isGk ? "fixo" : "nao",
+    guest: true,
+  };
+}
 
 export type GkStatus = "fixo" | "improvisado" | "rodizio";
 type FieldLine = "DEF" | "MEI" | "ATA";

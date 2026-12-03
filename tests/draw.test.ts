@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { drawTeams, evaluate, mulberry32, suggestTeamCount, type DrawPlayer } from "../src/lib/draw";
+import { drawTeams, evaluate, makeGuest, mulberry32, suggestTeamCount, type DrawPlayer } from "../src/lib/draw";
 import type { GkRole, Position } from "../src/lib/domain";
 
 /** Gera um grupo realista e determinístico: notas de 55 a 88, posições variadas. */
@@ -139,5 +139,35 @@ describe("suggestTeamCount", () => {
     expect(suggestTeamCount(18)).toBe(2);
     expect(suggestTeamCount(21)).toBe(3);
     expect(suggestTeamCount(28)).toBe(4);
+  });
+});
+
+describe("avulsos", () => {
+  it("valida o que foi digitado na hora", () => {
+    expect(makeGuest({ id: "avulso-1", name: "  Primo  do João ", overall: 72, position: "ATA" })).toMatchObject({
+      name: "Primo do João",
+      overall: 72,
+      gkRole: "nao",
+      gkOverall: null,
+      guest: true,
+    });
+    expect(makeGuest({ id: "avulso-2", name: "Zé", overall: 66, position: "GOL" })).toMatchObject({ gkRole: "fixo", gkOverall: 66 });
+    expect(makeGuest({ id: "avulso-3", name: "", overall: 70, position: "MEI" })).toBeNull();
+    expect(makeGuest({ id: "avulso-4", name: "X", overall: 120, position: "MEI" })).toBeNull();
+    expect(makeGuest({ id: "avulso-5", name: "X", overall: 70, position: "XYZ" })).toBeNull();
+    expect(makeGuest({ id: "p1", name: "X", overall: 70, position: "MEI" })).toBeNull();
+  });
+
+  it("entram no sorteio e são distribuídos como qualquer jogador", () => {
+    const members = makeGroup(12, 2);
+    const guests = [
+      makeGuest({ id: "avulso-a", name: "A", overall: 90, position: "ATA" })!,
+      makeGuest({ id: "avulso-b", name: "B", overall: 88, position: "ZAG" })!,
+    ];
+    const result = drawTeams([...members, ...guests], 2, { seed: 3 });
+    expect(result.teams.flatMap((t) => t.players.map((p) => p.id)).sort()).toEqual([...members, ...guests].map((p) => p.id).sort());
+    // os dois avulsos mais fortes não caem juntos
+    const teamOf = (id: string) => result.teams.findIndex((t) => t.players.some((p) => p.id === id));
+    expect(teamOf("avulso-a")).not.toBe(teamOf("avulso-b"));
   });
 });

@@ -124,31 +124,27 @@ export default async function JogoPage() {
           <div className="mt-3">
             <CopyButton text={teamsText(draw, dateLabel, positions)} label="Copiar para o WhatsApp" />
           </div>
-          {going.length !== draw.teams.reduce((s, t) => s + t.players.length, 0) && (
+          {going.length !== draw.teams.reduce((s, t) => s + t.players.filter((p) => !p.guest).length, 0) && (
             <p className="mt-2 text-sm text-chalk-dim">A lista mudou depois do sorteio. O organizador pode sortear de novo.</p>
           )}
         </Section>
       )}
 
-      {isAdmin &&
-        (going.length >= 4 ? (
+      {isAdmin && (
+        <div className="mb-7">
           <Link
             href={`/jogo/${match.id}/sorteio`}
-            className="mb-7 flex min-h-12 items-center justify-center rounded-md border border-chalk/25 font-display text-xl font-extrabold active:bg-chalk/10"
+            className="flex min-h-12 items-center justify-center rounded-md border border-chalk/25 font-display text-xl font-extrabold active:bg-chalk/10"
           >
-            {draw ? "Refazer sorteio" : `Sortear times com ${going.length} confirmados`}
+            {draw ? "Refazer sorteio" : going.length >= 4 ? `Sortear times com ${going.length} confirmados` : "Sortear times"}
           </Link>
-        ) : (
-          <div className="mb-7">
-            <span
-              aria-disabled="true"
-              className="flex min-h-12 cursor-not-allowed items-center justify-center rounded-md border border-chalk/15 font-display text-xl font-extrabold text-chalk-dim"
-            >
-              Sortear times
-            </span>
-            <p className="mt-1.5 text-sm text-chalk-dim">O sorteio libera com 4 confirmados. Agora {going.length === 1 ? "tem 1" : `são ${going.length}`}.</p>
-          </div>
-        ))}
+          {!draw && going.length < 4 && (
+            <p className="mt-1.5 text-sm text-chalk-dim">
+              O sorteio precisa de 4 pessoas. Agora {going.length === 1 ? "tem 1 confirmado" : `são ${going.length} confirmados`}; dá para completar com avulsos.
+            </p>
+          )}
+        </div>
+      )}
 
       <Section title="Confirmados" aside={<span className="text-chalk-dim">{going.length}</span>}>
         {going.length === 0 ? (

@@ -8,7 +8,7 @@ import { getDb, schema } from "@/db";
 import { requireAdmin, requirePlayer } from "@/lib/auth";
 import { attrsFor, GK_ROLES, POSITIONS, type Attr, type GkRole, type Position, type Ratings } from "@/lib/domain";
 import { CARD_MAX, CARD_MIN } from "@/lib/rating";
-import { evaluate } from "@/lib/draw";
+import { evaluate, makeGuest } from "@/lib/draw";
 import { isValidInvite, rotateInviteCode } from "@/lib/invite";
 import { notify, notifyAll } from "@/lib/push";
 import { isValidTime, matchStart, shortWhen } from "@/lib/schedule";
@@ -476,19 +476,31 @@ export async function setSignup(matchId: string, status: "vou" | "nao_vou") {
 
 // ---------- sorteio ----------
 
-export async function publishDraw(matchId: string, teamIds: string[][]): Promise<FormState> {
+export type GuestInput = { id: string; name: string; overall: number; position: string };
+
+export async function publishDraw(matchId: string, teamIds: string[][], guestInputs: GuestInput[] = []): Promise<FormState> {
   await requireAdmin();
   const db = await getDb();
   const [m] = await db.select().from(schema.matches).where(eq(schema.matches.id, matchId));
   if (!m || m.status === "encerrada") return { error: "Esse jogo já foi encerrado." };
 
+  // Avulsos só existem neste sorteio: entram no resultado publicado, mas não viram jogador do elenco.
+  if (!Array.isArray(guestInputs) || guestInputs.length > 30) return { error: "Lista de avulsos inválida." };
+  const guests = guestInputs.map((g) => makeGuest(g));
+  if (guests.some((g) => !g)) return { error: "Algum avulso está sem nome ou com nota fora de 40 a 99." };
+  const guestById = new Map(guests.map((g) => [g!.id, g!]));
+
   const confirmed = new Set((await listSignups(matchId)).filter((s) => s.status === "vou").map((s) => s.playerId));
   const players = new Map((await listPlayers()).map((p) => [p.id, toDrawPlayer(p)]));
   const ids = teamIds.flat();
-  if (new Set(ids).size !== ids.length || ids.some((id) => !confirmed.has(id) || !players.has(id))) {
+  const memberIds = ids.filter((id) => !guestById.has(id));
+  if (new Set(ids).size !== ids.length || guestById.size !== guests.length) return { error: "Tem gente repetida no sorteio. Sorteie de novo." };
+  if (ids.length - memberIds.length !== guestById.size) return { error: "Algum avulso ficou fora dos times. Sorteie de novo." };
+  if (memberIds.some((id) => !confirmed.has(id) || !players.has(id))) {
     return { error: "A lista de confirmados mudou. Sorteie de novo." };
   }
-  if (ids.length !== confirmed.size) return { error: "Alguém confirmou depois do sorteio. Sorteie de novo." };
+  if (memberIds.length !== confirmed.size) return { error: "Alguém confirmou depois do sorteio. Sorteie de novo." };
+  for (const [id, g] of guestById) players.set(id, g);
 
   // Recalcula no servidor a partir dos dados atuais, sem confiar no que veio do navegador.
   const result = evaluate(teamIds.map((t) => t.map((id) => players.get(id)!)));

@@ -12,7 +12,7 @@ export function teamsText(result: DrawResult, dateLabel: string, positions: Reco
     for (const id of t.starters) {
       if (id === t.goalkeeperId) continue;
       const p = byId.get(id)!;
-      lines.push(`• ${p.name} (${positions[id] ?? p.primaryPosition})`);
+      lines.push(`• ${p.name} (${positions[id] ?? p.primaryPosition}${p.guest ? ", avulso" : ""})`);
     }
     if (t.reserves.length) lines.push(`Reservas: ${t.reserves.map((id) => byId.get(id)?.name).join(", ")}`);
     lines.push("");

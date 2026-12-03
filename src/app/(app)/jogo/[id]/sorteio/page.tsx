@@ -22,16 +22,12 @@ export default async function SorteioPage({ params }: { params: Promise<{ id: st
         Voltar ao jogo
       </Link>
       <PageTitle sub={`${confirmed.length} confirmados para ${dateLabel}`}>Sorteio</PageTitle>
-      {confirmed.length < 4 ? (
-        <p className="text-chalk-dim">Precisa de pelo menos 4 confirmados para sortear.</p>
-      ) : (
-        <SorteioBoard
-          matchId={id}
-          players={confirmed}
-          dateLabel={dateLabel}
-          positions={Object.fromEntries(confirmed.map((p) => [p.id, p.primaryPosition]))}
-        />
-      )}
+      <SorteioBoard
+        matchId={id}
+        players={confirmed}
+        dateLabel={dateLabel}
+        positions={Object.fromEntries(confirmed.map((p) => [p.id, p.primaryPosition]))}
+      />
     </>
   );
 }

@@ -25,7 +25,14 @@ export function TeamColumn({
     const isSel = selected === id;
     const content = (
       <>
-        <span className={`truncate ${muted ? "text-chalk-dim" : ""}`}>{p.name}</span>
+        <span className={`flex min-w-0 items-center gap-1.5 ${muted ? "text-chalk-dim" : ""}`}>
+          <span className="truncate">{p.name}</span>
+          {p.guest && (
+            <span className={`shrink-0 rounded-sm px-1 text-[0.65rem] font-semibold uppercase ring-1 ${isSel ? "ring-turf-950/40" : "text-chalk-dim ring-chalk/25"}`}>
+              avulso
+            </span>
+          )}
+        </span>
         <span className="shrink-0 font-display font-extrabold tabular-nums">
           <span className="mr-1.5 text-xs font-semibold text-chalk-dim">{id === team.goalkeeperId ? "GOL" : p.primaryPosition}</span>
           {id === team.goalkeeperId ? (p.gkOverall ?? p.overall) : p.overall}
